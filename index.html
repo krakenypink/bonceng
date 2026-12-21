@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rekap Antar Jemput</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes toastSlide {
+            0% { opacity: 0; transform: translate(-50%, 16px); }
+            100% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-animate {
+            animation: toastSlide 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Rekap Antar Jemput</h1>
+                    <p class="text-xs text-slate-500">Catat perjalanan pergi & pulang dengan mudah</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openTarifModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Atur Nominal
+                </button>
+                <button onclick="copyRekapWA()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    Salin Rekap WA
+                </button>
+                <button onclick="openImagePreview()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Unduh Gambar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 space-y-6">
+
+        <!-- Navigasi Bulan & Tombol Reset -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-center gap-2">
+                <button onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Bulan Sebelumnya">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <h2 id="currentMonthLabel" class="text-base sm:text-lg font-bold text-slate-900 min-w-[155px] text-center">Desember 2026</h2>
+                <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 transition" title="Bulan Berikutnya">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="tarifBadge" class="text-xs font-medium bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg border border-indigo-100">
+                    Pergi: Rp 10.000 • Pulang: Rp 10.000
+                </span>
+                <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Ringkasan Statistik -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Total Hari</p>
+                <p id="statHari" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">hari perjalanan</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Trip Pergi</p>
+                <p id="statPergi" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+                <p id="statSubPergi" class="text-[11px] text-slate-400 mt-0.5">Rp 0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <p class="text-xs font-semibold text-slate-500">Trip Pulang</p>
+                <p id="statPulang" class="text-2xl font-extrabold text-sky-600 mt-1">0</p>
+                <p id="statSubPulang" class="text-[11px] text-slate-400 mt-0.5">Rp 0</p>
+            </div>
+            <div class="bg-indigo-600 rounded-2xl p-4 shadow-sm text-white">
+                <p class="text-xs font-semibold text-indigo-100">Total Keseluruhan</p>
+                <p id="statTotal" class="text-xl sm:text-2xl font-extrabold mt-1">Rp 0</p>
+                <p class="text-[11px] text-indigo-200 mt-0.5">bulan aktif</p>
+            </div>
+        </div>
+
+        <!-- Kalender -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="grid grid-cols-7 bg-slate-50 border-b border-slate-200 text-center text-xs font-bold text-slate-500 py-2.5">
+                <div class="text-rose-500">Min</div>
+                <div>Sen</div>
+                <div>Sel</div>
+                <div>Rab</div>
+                <div>Kam</div>
+                <div>Jum</div>
+                <div class="text-indigo-500">Sab</div>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-100">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+        </div>
+
+        <!-- Tabel Keterangan Legend -->
+        <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 pb-4">
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Pergi saja
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-sky-500"></span> Pulang saja
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-indigo-600"></span> PP Lengkap (Pergi & Pulang)
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-slate-200 border border-slate-300"></span> Klik tanggal untuk input
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Input Pergi & Pulang -->
+    <div id="tripModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'tripModal')">
+        <div class="modal-animate bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Input Perjalanan</p>
+                    <h3 id="tripModalTitle" class="text-lg font-extrabold text-slate-900 mt-0.5">Senin, 21 Des 2026</h3>
+                </div>
+                <button onclick="closeTripModal()" class="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tombol Cepat: PP Lengkap & Kosongkan -->
+            <div class="grid grid-cols-2 gap-2 mt-4">
+                <button type="button" onclick="selectPPLengkap()" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-[0.98]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    PP Lengkap
+                </button>
+                <button type="button" onclick="clearTripSelection()" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition active:scale-[0.98]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Kosongkan
+                </button>
+            </div>
+
+            <!-- Pilihan Pergi & Pulang -->
+            <div class="space-y-3 mt-4">
+                <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200 cursor-pointer hover:border-emerald-300 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="checkPergi" class="w-5 h-5 rounded accent-emerald-600 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">Pergi</p>
+                            <p id="labelNominalPergi" class="text-xs text-slate-500">Rp 10.000</p>
+                        </div>
+                    </div>
+                    <span class="text-lg">🛵</span>
+                </label>
+
+                <label class="flex items-center justify-between p-3.5 rounded-2xl border-2 border-slate-200 cursor-pointer hover:border-sky-300 transition has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="checkPulang" class="w-5 h-5 rounded accent-sky-600 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">Pulang</p>
+                            <p id="labelNominalPulang" class="text-xs text-slate-500">Rp 10.000</p>
+                        </div>
+                    </div>
+                    <span class="text-lg">🏡</span>
+                </label>
+            </div>
+
+            <div class="flex gap-2.5 mt-6">
+                <button onclick="closeTripModal()" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                    Batal
+                </button>
+                <button onclick="saveTripModal()" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-[0.98]">
+                    Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Atur Nominal -->
+    <div id="tarifModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'tarifModal')">
+        <div class="modal-animate bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-slate-900">Atur Nominal Per Trip</h3>
+            <p class="text-xs text-slate-500 mt-1">Sesuaikan nominal bensin / antar jemput per sekali jalan.</p>
+
+            <div class="space-y-4 mt-5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nominal Pergi (Rp)</label>
+                    <input type="number" id="inputTarifPergi" min="0" step="1000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nominal Pulang (Rp)</label>
+                    <input type="number" id="inputTarifPulang" min="0" step="1000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold">
+                </div>
+            </div>
+
+            <div class="flex gap-2.5 mt-6">
+                <button onclick="closeTarifModal()" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                    Batal
+                </button>
+                <button onclick="saveTarif()" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                    Simpan Nominal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Reset Bulan Ini -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="handleBackdropClick(event, 'resetModal')">
+        <div class="modal-animate bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-slate-900">Reset Bulan Ini?</h3>
+            <p id="resetModalDesc" class="text-sm text-slate-500 mt-2">Pilih apakah ingin mengosongkan semua trip di bulan ini, atau mengembalikan data awal Desember 2026.</p>
+            <div class="flex flex-col gap-2 mt-5">
+                <button onclick="clearCurrentMonth()" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white transition">
+                    Kosongkan Semua di Bulan Ini
+                </button>
+                <button onclick="restoreDefaultDec2026()" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition">
+                    Pulihkan Data Awal Des 2026
+                </button>
+                <button onclick="closeResetModal()" class="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                    Batal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Preview & Unduh Gambar Laporan -->
+    <div id="imagePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="handleBackdropClick(event, 'imagePreviewModal')">
+        <div class="modal-animate bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">Preview Bukti Gambar</h3>
+                    <p class="text-xs text-slate-500">Resolusi tinggi (2x), siap dikirim lewat WhatsApp</p>
+                </div>
+                <button onclick="closeImagePreview()" class="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-100 overflow-auto flex-1 flex items-start justify-center">
+                <img id="previewReportImage" alt="Preview Rekap Antar Jemput" class="max-w-full h-auto rounded-xl shadow-md border border-slate-200 bg-white">
+            </div>
+            <div class="px-5 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-2.5 shrink-0 bg-white">
+                <button onclick="closeImagePreview()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                    Tutup
+                </button>
+                <button onclick="downloadReportImage()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold transition shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Unduh PNG Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+        Pesan
+    </div>
+
+    <script>
+        const STORAGE_KEY_TRIPS = 'rekap_antar_jemput_trips_v1';
+        const STORAGE_KEY_TARIF = 'rekap_antar_jemput_tarif_v1';
+
+        const NAMA_BULAN = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        let currentYear = 2026;
+        let currentMonth = 11; // 0-indexed (11 = Desember)
+        let selectedDateKey = null;
+        let tripData = {};
+        let tarif = { pergi: 10000, pulang: 10000 };
+        let generatedReportDataUrl = '';
+
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function toDateKey(y, m, d) {
+            return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+
+        function getDefaultDec2026() {
+            return {
+                '2026-12-01': { pergi: true, pulang: true },
+                '2026-12-02': { pergi: true, pulang: true },
+                '2026-12-03': { pergi: true, pulang: false },
+                '2026-12-04': { pergi: true, pulang: true },
+                '2026-12-07': { pergi: true, pulang: true },
+                '2026-12-08': { pergi: false, pulang: true },
+                '2026-12-09': { pergi: true, pulang: true }
+            };
+        }
+
+        function loadData() {
+            try {
+                const savedTarif = localStorage.getItem(STORAGE_KEY_TARIF);
+                if (savedTarif) {
+                    tarif = JSON.parse(savedTarif);
+                }
+                const savedTrips = localStorage.getItem(STORAGE_KEY_TRIPS);
+                if (savedTrips) {
+                    tripData = JSON.parse(savedTrips);
+                } else {
+                    tripData = getDefaultDec2026();
+                    saveTripsToStorage();
+                }
+            } catch (e) {
+                tripData = getDefaultDec2026();
+            }
+            updateTarifBadge();
+        }
+
+        function saveTripsToStorage() {
+            localStorage.setItem(STORAGE_KEY_TRIPS, JSON.stringify(tripData));
+        }
+
+        function saveTarifToStorage() {
+            localStorage.setItem(STORAGE_KEY_TARIF, JSON.stringify(tarif));
+        }
+
+        function updateTarifBadge() {
+            document.getElementById('tarifBadge').textContent =
+                `Pergi: ${formatRupiah(tarif.pergi)} • Pulang: ${formatRupiah(tarif.pulang)}`;
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.remove('toast-animate');
+            void toast.offsetWidth;
+            toast.classList.add('toast-animate');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2600);
+        }
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            } else if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            renderCalendar();
+        }
+
+        function getActiveMonthRecords() {
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const records = [];
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = toDateKey(currentYear, currentMonth, day);
+                const status = tripData[key];
+                if (status && (status.pergi || status.pulang)) {
+                    const dateObj = new Date(currentYear, currentMonth, day);
+                    records.push({
+                        day,
+                        hari: NAMA_HARI[dateObj.getDay()],
+                        dateStr: `${String(day).padStart(2, '0')}/${String(currentMonth + 1).padStart(2, '0')}/${currentYear}`,
+                        dateFull: `${NAMA_HARI[dateObj.getDay()]}, ${String(day).padStart(2, '0')} ${NAMA_BULAN[currentMonth]} ${currentYear}`,
+                        pergi: !!status.pergi,
+                        pulang: !!status.pulang,
+                        total: (status.pergi ? tarif.pergi : 0) + (status.pulang ? tarif.pulang : 0)
+                    });
+                }
+            }
+            return records;
+        }
+
+        function renderCalendar() {
+            document.getElementById('currentMonthLabel').textContent = `${NAMA_BULAN[currentMonth]} ${currentYear}`;
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const today = new Date();
+
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'min-h-[76px] sm:min-h-[92px] bg-slate-50/60';
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = toDateKey(currentYear, currentMonth, day);
+                const status = tripData[key] || { pergi: false, pulang: false };
+                const hasPergi = !!status.pergi;
+                const hasPulang = !!status.pulang;
+                const isToday =
+                    today.getFullYear() === currentYear &&
+                    today.getMonth() === currentMonth &&
+                    today.getDate() === day;
+
+                const dayOfWeek = new Date(currentYear, currentMonth, day).getDay();
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.onclick = () => openTripModal(day);
+
+                let bgClass = 'bg-white hover:bg-slate-50';
+                if (hasPergi && hasPulang) {
+                    bgClass = 'bg-indigo-50/70 hover:bg-indigo-100/70';
+                } else if (hasPergi) {
+                    bgClass = 'bg-emerald-50/70 hover:bg-emerald-100/70';
+                } else if (hasPulang) {
+                    bgClass = 'bg-sky-50/70 hover:bg-sky-100/70';
+                }
+
+                cell.className = `min-h-[76px] sm:min-h-[92px] p-2 flex flex-col items-start justify-between text-left transition cursor-pointer ${bgClass}`;
+
+                const numColor = dayOfWeek === 0 ? 'text-rose-500' : (dayOfWeek === 6 ? 'text-indigo-500' : 'text-slate-700');
+                const todayBadge = isToday ? 'bg-indigo-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center' : numColor;
+
+                let badgesHtml = '';
+                if (hasPergi && hasPulang) {
+                    badgesHtml = `<span class="inline-block w-full text-center text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-600 text-white">PP Lengkap</span>`;
+                } else {
+                    if (hasPergi) {
+                        badgesHtml += `<span class="inline-block w-full text-center text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500 text-white">Pergi</span>`;
+                    }
+                    if (hasPulang) {
+                        badgesHtml += `<span class="inline-block w-full text-center text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500 text-white">Pulang</span>`;
+                    }
+                }
+
+                const dayTotal = (hasPergi ? tarif.pergi : 0) + (hasPulang ? tarif.pulang : 0);
+                const nominalHtml = dayTotal > 0
+                    ? `<span class="text-[10px] font-semibold text-slate-500 hidden sm:inline">${(dayTotal / 1000).toLocaleString('id-ID')}k</span>`
+                    : '';
+
+                cell.innerHTML = `
+                    <div class="w-full flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-bold ${todayBadge}">${day}</span>
+                        ${nominalHtml}
+                    </div>
+                    <div class="w-full flex flex-col gap-1 mt-1">
+                        ${badgesHtml}
+                    </div>
+                `;
+                grid.appendChild(cell);
+            }
+
+            const records = getActiveMonthRecords();
+            const totalPergi = records.filter(r => r.pergi).length;
+            const totalPulang = records.filter(r => r.pulang).length;
+            const subPergi = totalPergi * tarif.pergi;
+            const subPulang = totalPulang * tarif.pulang;
+            const grandTotal = subPergi + subPulang;
+
+            document.getElementById('statHari').textContent = records.length;
+            document.getElementById('statPergi').textContent = totalPergi;
+            document.getElementById('statSubPergi').textContent = formatRupiah(subPergi);
+            document.getElementById('statPulang').textContent = totalPulang;
+            document.getElementById('statSubPulang').textContent = formatRupiah(subPulang);
+            document.getElementById('statTotal').textContent = formatRupiah(grandTotal);
+        }
+
+        function openTripModal(day) {
+            selectedDateKey = toDateKey(currentYear, currentMonth, day);
+            const dateObj = new Date(currentYear, currentMonth, day);
+            document.getElementById('tripModalTitle').textContent =
+                `${NAMA_HARI[dateObj.getDay()]}, ${day} ${NAMA_BULAN[currentMonth]} ${currentYear}`;
+            document.getElementById('labelNominalPergi').textContent = formatRupiah(tarif.pergi);
+            document.getElementById('labelNominalPulang').textContent = formatRupiah(tarif.pulang);
+
+            const current = tripData[selectedDateKey] || { pergi: false, pulang: false };
+            document.getElementById('checkPergi').checked = !!current.pergi;
+            document.getElementById('checkPulang').checked = !!current.pulang;
+            document.getElementById('tripModal').classList.remove('hidden');
+        }
+
+        function closeTripModal() {
+            document.getElementById('tripModal').classList.add('hidden');
+            selectedDateKey = null;
+        }
+
+        function selectPPLengkap() {
+            document.getElementById('checkPergi').checked = true;
+            document.getElementById('checkPulang').checked = true;
+        }
+
+        function clearTripSelection() {
+            document.getElementById('checkPergi').checked = false;
+            document.getElementById('checkPulang').checked = false;
+        }
+
+        function saveTripModal() {
+            if (!selectedDateKey) return;
+            const pergi = document.getElementById('checkPergi').checked;
+            const pulang = document.getElementById('checkPulang').checked;
+            if (!pergi && !pulang) {
+                delete tripData[selectedDateKey];
+            } else {
+                tripData[selectedDateKey] = { pergi, pulang };
+            }
+            saveTripsToStorage();
+            renderCalendar();
+            closeTripModal();
+            showToast('Catatan perjalanan disimpan!');
+        }
+
+        function openTarifModal() {
+            document.getElementById('inputTarifPergi').value = tarif.pergi;
+            document.getElementById('inputTarifPulang').value = tarif.pulang;
+            document.getElementById('tarifModal').classList.remove('hidden');
+        }
+
+        function closeTarifModal() {
+            document.getElementById('tarifModal').classList.add('hidden');
+        }
+
+        function saveTarif() {
+            const p = parseInt(document.getElementById('inputTarifPergi').value, 10);
+            const pl = parseInt(document.getElementById('inputTarifPulang').value, 10);
+            tarif.pergi = isNaN(p) || p < 0 ? 0 : p;
+            tarif.pulang = isNaN(pl) || pl < 0 ? 0 : pl;
+            saveTarifToStorage();
+            updateTarifBadge();
+            renderCalendar();
+            closeTarifModal();
+            showToast('Nominal berhasil diperbarui!');
+        }
+
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function clearCurrentMonth() {
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            for (let day = 1; day <= daysInMonth; day++) {
+                delete tripData[toDateKey(currentYear, currentMonth, day)];
+            }
+            saveTripsToStorage();
+            renderCalendar();
+            closeResetModal();
+            showToast(`Semua data ${NAMA_BULAN[currentMonth]} ${currentYear} dikosongkan.`);
+        }
+
+        function restoreDefaultDec2026() {
+            const defaults = getDefaultDec2026();
+            Object.assign(tripData, defaults);
+            currentYear = 2026;
+            currentMonth = 11;
+            saveTripsToStorage();
+            renderCalendar();
+            closeResetModal();
+            showToast('Data awal Desember 2026 dipulihkan!');
+        }
+
+        function handleBackdropClick(event, modalId) {
+            if (event.target.id === modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+            }
+        }
+
+        function copyRekapWA() {
+            const records = getActiveMonthRecords();
+            if (records.length === 0) {
+                showToast('Belum ada data perjalanan di bulan ini.');
+                return;
+            }
+            const totalPergi = records.filter(r => r.pergi).length;
+            const totalPulang = records.filter(r => r.pulang).length;
+            const subPergi = totalPergi * tarif.pergi;
+            const subPulang = totalPulang * tarif.pulang;
+            const grandTotal = subPergi + subPulang;
+
+            let text = `*REKAP ANTAR JEMPUT*\n`;
+            text += `Periode: ${NAMA_BULAN[currentMonth]} ${currentYear}\n`;
+            text += `────────────────────\n`;
+            records.forEach((r, idx) => {
+                const ket = r.pergi && r.pulang ? 'PP Lengkap' : (r.pergi ? 'Pergi' : 'Pulang');
+                text += `${idx + 1}. ${r.dateFull} (${ket}) - ${formatRupiah(r.total)}\n`;
+            });
+            text += `────────────────────\n`;
+            text += `• Total Hari: ${records.length} hari\n`;
+            text += `• Pergi: ${totalPergi}x (${formatRupiah(subPergi)})\n`;
+            text += `• Pulang: ${totalPulang}x (${formatRupiah(subPulang)})\n`;
+            text += `*Total: ${formatRupiah(grandTotal)}*\n\n`;
+            text += `Terima kasih 🙏✨`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Rekap WA berhasil disalin!');
+            }).catch(() => {
+                showToast('Gagal menyalin, coba ulangi lagi.');
+            });
+        }
+
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function generateReportCanvasDataUrl() {
+            const records = getActiveMonthRecords();
+            const totalPergi = records.filter(r => r.pergi).length;
+            const totalPulang = records.filter(r => r.pulang).length;
+            const totalHari = records.length;
+            const subPergi = totalPergi * tarif.pergi;
+            const subPulang = totalPulang * tarif.pulang;
+            const grandTotal = subPergi + subPulang;
+
+            const scale = 2;
+            const width = 760;
+            const padX = 36;
+            const innerW = width - padX * 2;
+            const headerH = 148;
+            const tableHeaderH = 44;
+            const rowH = 40;
+            const tableRowsCount = Math.max(records.length, 1);
+            const tableH = tableHeaderH + tableRowsCount * rowH;
+            const summaryH = 164;
+            const thanksBoxH = 54;
+            const footerH = 48;
+            const height = headerH + 24 + tableH + 24 + summaryH + 20 + thanksBoxH + footerH;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width * scale;
+            canvas.height = height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, width, height);
+
+            const grad = ctx.createLinearGradient(0, 0, width, headerH);
+            grad.addColorStop(0, '#4338ca');
+            grad.addColorStop(1, '#4f46e5');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, headerH);
+
+            ctx.fillStyle = '#e0e7ff';
+            ctx.font = '600 13px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('CATATAN PERJALANAN', padX, 40);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 28px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText('REKAP ANTAR JEMPUT', padX, 76);
+
+            const periodeText = `Periode: ${NAMA_BULAN[currentMonth]} ${currentYear}`;
+            const tarifText = `Pergi: ${formatRupiah(tarif.pergi)}   |   Pulang: ${formatRupiah(tarif.pulang)}`;
+            ctx.fillStyle = '#c7d2fe';
+            ctx.font = '600 15px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText(periodeText, padX, 108);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '500 13px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText(tarifText, padX, 130);
+
+            const tableY = headerH + 24;
+            drawRoundRect(ctx, padX, tableY, innerW, tableH, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.save();
+            drawRoundRect(ctx, padX, tableY, innerW, tableHeaderH, 12);
+            ctx.clip();
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(padX, tableY, innerW, tableHeaderH);
+            ctx.restore();
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(padX, tableY + tableHeaderH - 12, innerW, 12);
+
+            const cols = [
+                { label: 'No', x: padX + 16, w: 46, align: 'center' },
+                { label: 'Tanggal & Hari', x: padX + 66, w: 290, align: 'left' },
+                { label: 'Pergi', x: padX + 360, w: 88, align: 'center' },
+                { label: 'Pulang', x: padX + 452, w: 88, align: 'center' },
+                { label: 'Total', x: padX + 544, w: innerW - 560, align: 'right' }
+            ];
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 13px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textBaseline = 'middle';
+            cols.forEach(c => {
+                ctx.textAlign = c.align;
+                const tx = c.align === 'center' ? c.x + c.w / 2 : (c.align === 'right' ? c.x + c.w : c.x);
+                ctx.fillText(c.label, tx, tableY + tableHeaderH / 2);
+            });
+
+            if (records.length === 0) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 14px Inter, system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Belum ada data perjalanan pada bulan ini.', width / 2, tableY + tableHeaderH + rowH / 2);
+            } else {
+                records.forEach((r, idx) => {
+                    const ry = tableY + tableHeaderH + idx * rowH;
+
+                    if (idx % 2 === 1) {
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.fillRect(padX + 1, ry, innerW - 2, rowH);
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(padX, ry);
+                    ctx.lineTo(padX + innerW, ry);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    const cy = ry + rowH / 2;
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '600 13px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(idx + 1), cols[0].x + cols[0].w / 2, cy);
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '600 13px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(r.dateFull, cols[1].x, cy);
+
+                    ctx.fillStyle = r.pergi ? '#059669' : '#94a3b8';
+                    ctx.font = r.pergi ? '700 15px Inter, system-ui, -apple-system, sans-serif' : '500 14px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(r.pergi ? '✓' : '-', cols[2].x + cols[2].w / 2, cy);
+
+                    ctx.fillStyle = r.pulang ? '#059669' : '#94a3b8';
+                    ctx.font = r.pulang ? '700 15px Inter, system-ui, -apple-system, sans-serif' : '500 14px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(r.pulang ? '✓' : '-', cols[3].x + cols[3].w / 2, cy);
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '700 13px Inter, system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'right';
+                    ctx.fillText(formatRupiah(r.total), cols[4].x + cols[4].w, cy);
+                });
+            }
+
+            const sumY = tableY + tableH + 24;
+            drawRoundRect(ctx, padX, sumY, innerW, summaryH, 12);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.textBaseline = 'middle';
+            const sumPadX = padX + 24;
+            const sumRightX = padX + innerW - 24;
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Total Hari Aktif', sumPadX, sumY + 30);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText(`${totalHari} hari`, sumRightX, sumY + 30);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Total Trip Pergi (${totalPergi} x ${formatRupiah(tarif.pergi)})`, sumPadX, sumY + 60);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText(formatRupiah(subPergi), sumRightX, sumY + 60);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Total Trip Pulang (${totalPulang} x ${formatRupiah(tarif.pulang)})`, sumPadX, sumY + 90);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 14px Inter, system-ui, -apple-system, sans-serif';
+            ctx.fillText(formatRupiah(subPulang), sumRightX, sumY + 90);
+
+            const hlY = sumY + 112;
+            const hlH = 44;
+            drawRoundRect(ctx, padX + 10, hlY, innerW - 20, hlH, 10);
+            ctx.fillStyle = '#eef2ff';
+            ctx.fill();
+
+            ctx.fillStyle = '#312e81';
+            ctx.font = '800 15px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('TOTAL KESELURUHAN', sumPadX, hlY + hlH / 2);
+
+            ctx.fillStyle = '#4338ca';
+            ctx.font = '800 22px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(formatRupiah(grandTotal), sumRightX, hlY + hlH / 2);
+
+            // Kotak Ucapan Terima Kasih
+            const thanksY = sumY + summaryH + 20;
+            drawRoundRect(ctx, padX, thanksY, innerW, thanksBoxH, 12);
+            ctx.fillStyle = '#ecfdf5';
+            ctx.fill();
+            ctx.strokeStyle = '#a7f3d0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = '#065f46';
+            ctx.font = '700 16px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Terima kasih 🙏✨', width / 2, thanksY + thanksBoxH / 2 + 1);
+
+            const now = new Date();
+            const cetakStr = `Dibuat pada: ${String(now.getDate()).padStart(2, '0')} ${NAMA_BULAN[now.getMonth()]} ${now.getFullYear()}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 12px Inter, system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(cetakStr, width / 2, thanksY + thanksBoxH + 26);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function openImagePreview() {
+            generatedReportDataUrl = generateReportCanvasDataUrl();
+            document.getElementById('previewReportImage').src = generatedReportDataUrl;
+            document.getElementById('imagePreviewModal').classList.remove('hidden');
+        }
+
+        function closeImagePreview() {
+            document.getElementById('imagePreviewModal').classList.add('hidden');
+        }
+
+        function downloadReportImage() {
+            if (!generatedReportDataUrl) {
+                generatedReportDataUrl = generateReportCanvasDataUrl();
+            }
+            const link = document.createElement('a');
+            link.href = generatedReportDataUrl;
+            link.download = `Rekap_Antar_Jemput_${NAMA_BULAN[currentMonth]}_${currentYear}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Gambar rekap berhasil diunduh!');
+        }
+
+        window.onload = function() {
+            loadData();
+            renderCalendar();
+        };
+    </script>
+</body>
+</html>
