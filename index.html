@@ -118,29 +118,34 @@
         .day-cell:nth-child(7n) {
             border-right: none;
         }
-        .day-cell:hover:not(.empty-cell) {
+        .day-cell:hover:not(.empty-cell):not(.locked-cell) {
             background-color: #f1f7f4;
         }
         .day-cell.empty-cell {
             background-color: #f7faf8;
             cursor: default;
         }
+        .day-cell.locked-cell {
+            background-color: #f8faf9;
+            opacity: 0.72;
+            cursor: not-allowed;
+        }
         .day-cell.state-pp {
             background-color: #e4f1ec;
         }
-        .day-cell.state-pp:hover {
+        .day-cell.state-pp:hover:not(.locked-cell) {
             background-color: #d3e8e0;
         }
         .day-cell.state-pergi {
             background-color: #edf7f2;
         }
-        .day-cell.state-pergi:hover {
+        .day-cell.state-pergi:hover:not(.locked-cell) {
             background-color: #dcf0e6;
         }
         .day-cell.state-pulang {
             background-color: #eef6f7;
         }
-        .day-cell.state-pulang:hover {
+        .day-cell.state-pulang:hover:not(.locked-cell) {
             background-color: #dcecef;
         }
         .today-circle {
@@ -241,10 +246,13 @@
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between justify-content-lg-end gap-2">
+                    <span id="monthStatusBadge" class="badge rounded-pill px-3 py-2 fw-semibold d-none" style="background-color:#fff3cd;color:#856404;border:1px solid #ffe69c;">
+                        <i class="bi bi-lock-fill me-1"></i> Hanya bulan saat ini yang bisa diinput
+                    </span>
                     <span id="tarifBadge" class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color:#e9f3ef;color:#1f5144;border:1px solid #cde2d9;">
                         <i class="bi bi-tag-fill me-1"></i> Pergi: Rp 10.000 &bull; Pulang: Rp 10.000
                     </span>
-                    <button type="button" onclick="openResetModal()" class="btn btn-outline-danger btn-sm px-3 py-2 d-inline-flex align-items-center gap-1.5">
+                    <button type="button" id="btnResetMonth" onclick="openResetModal()" class="btn btn-outline-danger btn-sm px-3 py-2 d-inline-flex align-items-center gap-1.5">
                         <i class="bi bi-arrow-counterclockwise"></i>
                         <span>Reset</span>
                     </button>
@@ -338,7 +346,7 @@
                 <i class="bi bi-circle-fill" style="font-size:0.65rem;color:#2f6f5e;"></i> PP Lengkap
             </span>
             <span class="d-inline-flex align-items-center gap-1.5">
-                <i class="bi bi-cursor-fill text-muted" style="font-size:0.75rem;"></i> Klik tanggal untuk input
+                <i class="bi bi-cursor-fill text-muted" style="font-size:0.75rem;"></i> Klik tanggal untuk input (khusus bulan sekarang)
             </span>
         </div>
     </main>
@@ -511,12 +519,17 @@
         ];
         const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-        const nowInit = new Date();
-        let currentYear = nowInit.getFullYear();
-        let currentMonth = nowInit.getMonth();
+        const realNow = new Date();
+        const REAL_YEAR = realNow.getFullYear();
+        const REAL_MONTH = realNow.getMonth();
+        const REAL_MONTH_KEY = getMonthKey(REAL_YEAR, REAL_MONTH);
+
+        let currentYear = REAL_YEAR;
+        let currentMonth = REAL_MONTH;
         let selectedDateKey = null;
 
-        let monthlyStore = { monthKey: getMonthKey(currentYear, currentMonth), days: {} };
+        // Data tetap disimpan untuk bulan sekarang (tidak dihapus saat pindah tampilan bulan)
+        let monthlyStore = { monthKey: REAL_MONTH_KEY, days: {} };
         let tarif = { pergi: 10000, pulang: 10000 };
         let generatedReportDataUrl = '';
 
@@ -534,12 +547,8 @@
             return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         }
 
-        function syncMonthStore(wipeIfDifferent = false) {
-            const activeKey = getMonthKey(currentYear, currentMonth);
-            if (monthlyStore.monthKey !== activeKey) {
-                monthlyStore = { monthKey: activeKey, days: {} };
-                if (wipeIfDifferent) saveTripsToStorage();
-            }
+        function isCurrentRealMonth() {
+            return currentYear === REAL_YEAR && currentMonth === REAL_MONTH;
         }
 
         function loadData() {
@@ -547,22 +556,21 @@
                 const savedTarif = localStorage.getItem(STORAGE_KEY_TARIF);
                 if (savedTarif) tarif = JSON.parse(savedTarif);
 
-                const activeKey = getMonthKey(currentYear, currentMonth);
                 const savedTrips = localStorage.getItem(STORAGE_KEY_TRIPS);
                 if (savedTrips) {
                     const parsed = JSON.parse(savedTrips);
-                    if (parsed && parsed.monthKey === activeKey && parsed.days) {
-                        monthlyStore = { monthKey: activeKey, days: parsed.days };
+                    if (parsed && parsed.monthKey === REAL_MONTH_KEY && parsed.days) {
+                        monthlyStore = { monthKey: REAL_MONTH_KEY, days: parsed.days };
                     } else {
-                        monthlyStore = { monthKey: activeKey, days: {} };
+                        monthlyStore = { monthKey: REAL_MONTH_KEY, days: {} };
                         saveTripsToStorage();
                     }
                 } else {
-                    monthlyStore = { monthKey: activeKey, days: {} };
+                    monthlyStore = { monthKey: REAL_MONTH_KEY, days: {} };
                     saveTripsToStorage();
                 }
             } catch (e) {
-                monthlyStore = { monthKey: getMonthKey(currentYear, currentMonth), days: {} };
+                monthlyStore = { monthKey: REAL_MONTH_KEY, days: {} };
             }
             updateTarifBadge();
         }
@@ -580,9 +588,9 @@
                 `<i class="bi bi-tag-fill me-1"></i> Pergi: ${formatRupiah(tarif.pergi)} &bull; Pulang: ${formatRupiah(tarif.pulang)}`;
         }
 
-        function showToast(msg) {
+        function showToast(msg, iconClass = 'bi-check-circle-fill text-success') {
             document.getElementById('toastMessage').innerHTML =
-                `<i class="bi bi-check-circle-fill text-success"></i> <span>${msg}</span>`;
+                `<i class="bi ${iconClass}"></i> <span>${msg}</span>`;
             toastInstance.show();
         }
 
@@ -595,13 +603,15 @@
                 currentMonth = 0;
                 currentYear++;
             }
-            syncMonthStore(true);
+            // Data bulan sekarang TIDAK dihapus saat berpindah tampilan bulan
             renderCalendar();
-            showToast(`Masuk ke ${NAMA_BULAN[currentMonth]} ${currentYear} (data bulan lalu dihapus).`);
+            if (!isCurrentRealMonth()) {
+                showToast(`Melihat ${NAMA_BULAN[currentMonth]} ${currentYear} (terkunci, hanya bisa input bulan sekarang).`, 'bi-lock-fill text-warning');
+            }
         }
 
         function getActiveMonthRecords() {
-            syncMonthStore(false);
+            if (!isCurrentRealMonth()) return [];
             const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
             const records = [];
             for (let day = 1; day <= daysInMonth; day++) {
@@ -627,6 +637,10 @@
             const grid = document.getElementById('calendarGrid');
             grid.innerHTML = '';
 
+            const editable = isCurrentRealMonth();
+            document.getElementById('monthStatusBadge').classList.toggle('d-none', editable);
+            document.getElementById('btnResetMonth').disabled = !editable;
+
             const firstDay = new Date(currentYear, currentMonth, 1).getDay();
             const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
             const today = new Date();
@@ -639,7 +653,7 @@
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const key = toDateKey(currentYear, currentMonth, day);
-                const status = monthlyStore.days[key] || { pergi: false, pulang: false };
+                const status = editable ? (monthlyStore.days[key] || { pergi: false, pulang: false }) : { pergi: false, pulang: false };
                 const hasPergi = !!status.pergi;
                 const hasPulang = !!status.pulang;
                 const isToday =
@@ -650,12 +664,17 @@
                 const dayOfWeek = new Date(currentYear, currentMonth, day).getDay();
                 const cell = document.createElement('button');
                 cell.type = 'button';
-                cell.onclick = () => openTripModal(day);
 
                 let stateClass = '';
-                if (hasPergi && hasPulang) stateClass = 'state-pp';
-                else if (hasPergi) stateClass = 'state-pergi';
-                else if (hasPulang) stateClass = 'state-pulang';
+                if (!editable) {
+                    stateClass = 'locked-cell';
+                    cell.disabled = true;
+                } else {
+                    cell.onclick = () => openTripModal(day);
+                    if (hasPergi && hasPulang) stateClass = 'state-pp';
+                    else if (hasPergi) stateClass = 'state-pergi';
+                    else if (hasPulang) stateClass = 'state-pulang';
+                }
 
                 cell.className = `day-cell ${stateClass}`;
 
@@ -720,7 +739,10 @@
         }
 
         function openTripModal(day) {
-            syncMonthStore(true);
+            if (!isCurrentRealMonth()) {
+                showToast('Hanya bisa menginput perjalanan pada bulan sekarang.', 'bi-lock-fill text-warning');
+                return;
+            }
             selectedDateKey = toDateKey(currentYear, currentMonth, day);
             const dateObj = new Date(currentYear, currentMonth, day);
             document.getElementById('tripModalTitle').textContent =
@@ -748,8 +770,7 @@
         }
 
         function saveTripModal() {
-            if (!selectedDateKey) return;
-            syncMonthStore(true);
+            if (!selectedDateKey || !isCurrentRealMonth()) return;
             const pergi = document.getElementById('checkPergi').checked;
             const pulang = document.getElementById('checkPulang').checked;
             if (!pergi && !pulang) delete monthlyStore.days[selectedDateKey];
@@ -779,13 +800,15 @@
         }
 
         function openResetModal() {
+            if (!isCurrentRealMonth()) return;
             document.getElementById('resetModalDesc').textContent =
                 `Semua catatan perjalanan di ${NAMA_BULAN[currentMonth]} ${currentYear} akan dihapus permanen.`;
             resetModalInstance.show();
         }
 
         function clearCurrentMonth() {
-            monthlyStore = { monthKey: getMonthKey(currentYear, currentMonth), days: {} };
+            if (!isCurrentRealMonth()) return;
+            monthlyStore = { monthKey: REAL_MONTH_KEY, days: {} };
             saveTripsToStorage();
             renderCalendar();
             resetModalInstance.hide();
